@@ -1,5 +1,52 @@
-const resorts = [['川場スキー場', '群馬県', 36.779, 139.117, 140, 190, 'https://www.kawaba.co.jp/'], ['たんばらスキーパーク', '群馬県', 36.786, 139.070, 155, 210, 'https://www.tambara.co.jp/'], ['かぐらスキー場', '新潟県', 36.897, 138.779, 170, 130, 'https://www.princehotels.co.jp/ski/kagura/'], ['丸沼高原スキー場', '群馬県', 36.815, 139.328, 175, 250, 'https://www.marunuma.jp/'], ['苗場スキー場', '新潟県', 36.791, 138.784, 180, 170, 'https://www.princehotels.co.jp/ski/naeba/'], ['GALA湯沢', '新潟県', 36.951, 138.800, 165, 100, 'https://gala.co.jp/'], ['神立スノーリゾート', '新潟県', 36.910, 138.810, 165, 130, 'https://www.kandatsu.com/'], ['ハンターマウンテン塩原', '栃木県', 36.937, 139.756, 160, 220, 'https://www.hunter.co.jp/'], ['軽井沢プリンスホテルスキー場', '長野県', 36.338, 138.639, 150, 110, 'https://www.princehotels.co.jp/ski/karuizawa/'], ['シャトー塩沢スキー場', '新潟県', 37.032, 138.829, 190, 180, 'https://www.chateau-shiozawa.com/']].map(([name, area, lat, lon, car, train, url]) => ({ name, area, lat, lon, car, train, url }));
-const $ = id => document.getElementById(id), date = $('date'); const day = d => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(d); date.min = date.value = day(new Date()); date.max = day(new Date(Date.now() + 15 * 86400000)); const fmt = (v, u) => v == null ? '未取得' : Number(v).toFixed(1) + u; const weather = c => c == null ? '未取得' : c === 0 ? '☀ 晴れ' : c <= 3 ? '☁ 曇り・晴れ' : c <= 48 ? '霧' : [71, 73, 75, 77, 85, 86].includes(c) ? '❄ 雪' : c >= 95 ? '雷雨' : '雨・霧雨';
-async function get(r, d) { const p = new URLSearchParams({ latitude: r.lat, longitude: r.lon, daily: 'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_speed_10m_max,precipitation_probability_max', timezone: 'Asia/Tokyo', wind_speed_unit: 'ms', forecast_days: '16' }); const res = await fetch('https://api.open-meteo.com/v1/forecast?' + p); if (!res.ok) throw Error('API'); const { daily: x } = await res.json(), i = x.time.indexOf(d); if (i < 0) throw Error('date'); const history = x.time.slice(0, i + 1).map((day, j) => ({ day, snow: x.snowfall_sum[j] })); return { ...r, history, total: history.some(v => v.snow == null) ? null : history.reduce((a, v) => a + v.snow, 0), snow: x.snowfall_sum[i], max: x.temperature_2m_max[i], min: x.temperature_2m_min[i], wind: x.wind_speed_10m_max[i], rain: x.precipitation_probability_max[i], weather: weather(x.weather_code[i]), updated: new Date().toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) } }
-function render(r, mode, d) { const link = `<a href="${r.url}" target="_blank" rel="noopener noreferrer">公式サイト ↗</a>`; const title = `<h2>${r.name}</h2><p>${r.area} | 約${Math.floor(r[mode] / 60)}時間${r[mode] % 60}分（仮）</p>`; if (r.error) return `<article>${title}<p>気象情報を取得できませんでした。</p>${link}</article>`; const metrics = [['最高気温', fmt(r.max, '℃')], ['最低気温', fmt(r.min, '℃')], ['予想降雪量', fmt(r.snow, 'cm')], ['最大風速', fmt(r.wind, 'm/s')], ['最大降水確率', fmt(r.rain, '%')], ['実測積雪量', '未取得']]; const max = Math.max(1, ...r.history.map(v => v.snow ?? 0)); return `<article>${title}<p>${d} | ${r.weather}</p><div class="metrics">${metrics.map(([k, v]) => `<div class="metric"><small>${k}</small><strong>${v}</strong></div>`).join('')}</div><div class="total">本日から予定日までの累計予想降雪量<strong>${fmt(r.total, 'cm')}</strong></div><h4>日別降雪量予報（cm）</h4><div class="chart">${r.history.map(v => `<div class="col">${fmt(v.snow, '')}<div class="track"><div class="bar" style="height:${(v.snow ?? 0) / max * 100}%"></div></div>${v.day.slice(5)}</div>`).join('')}</div><p class="note">予報値であり実際の積雪量とは異なります。取得日時：${r.updated}<br>営業状況：未取得</p>${link}</article>` }
-async function search() { const d = date.value, mode = $('mode').value, sort = $('sort').value, limit = Number($('limit').value) * 60; if (!d || d < date.min || d > date.max) { $('status').textContent = '本日から15日先までを指定してください'; $('results').innerHTML = ''; return } $('search').disabled = true; $('status').textContent = '気象情報を取得中…'; $('results').innerHTML = ''; try { const list = await Promise.all(resorts.filter(r => r[mode] <= limit).map(async r => { try { return await get(r, d) } catch { return { ...r, error: true } } })); list.sort((a, b) => sort === 'time' ? a[mode] - b[mode] : (b[sort] ?? -1) - (a[sort] ?? -1)); $('results').innerHTML = list.map(r => render(r, mode, d)).join(''); $('status').textContent = `${list.length}件のスキー場（取得失敗 ${list.filter(r => r.error).length}件）` } finally { $('search').disabled = false } } $('search').onclick = search; search();
+const resorts=[['川場スキー場','群馬県',36.779,139.117,140,190,'https://www.kawaba.co.jp/'],['たんばらスキーパーク','群馬県',36.786,139.070,155,210,'https://www.tambara.co.jp/'],['かぐらスキー場','新潟県',36.897,138.779,170,130,'https://www.princehotels.co.jp/ski/kagura/'],['丸沼高原スキー場','群馬県',36.815,139.328,175,250,'https://www.marunuma.jp/'],['苗場スキー場','新潟県',36.791,138.784,180,170,'https://www.princehotels.co.jp/ski/naeba/'],['GALA湯沢','新潟県',36.951,138.800,165,100,'https://gala.co.jp/'],['神立スノーリゾート','新潟県',36.910,138.810,165,130,'https://www.kandatsu.com/'],['ハンターマウンテン塩原','栃木県',36.937,139.756,160,220,'https://www.hunter.co.jp/'],['軽井沢プリンスホテルスキー場','長野県',36.338,138.639,150,110,'https://www.princehotels.co.jp/ski/karuizawa/'],['シャトー塩沢スキー場','新潟県',37.032,138.829,190,180,'https://www.chateau-shiozawa.com/']].map(([name,area,lat,lon,car,train,url])=>({name,area,lat,lon,car,train,url}));
+const $=id=>document.getElementById(id), date=$('date');const day=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(d);date.min=date.value=day(new Date());date.max=day(new Date(Date.now()+15*86400000));const fmt=(v,u)=>v==null?'未取得':Number(v).toFixed(1)+u;const weather=c=>c==null?'未取得':c===0?'☀ 晴れ':c<=3?'☁ 曇り・晴れ':c<=48?'霧':[71,73,75,77,85,86].includes(c)?'❄ 雪':c>=95?'雷雨':'雨・霧雨';
+async function get(r,d){const p=new URLSearchParams({latitude:r.lat,longitude:r.lon,daily:'weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_speed_10m_max,precipitation_probability_max',timezone:'Asia/Tokyo',wind_speed_unit:'ms',forecast_days:'16'});const res=await fetch('https://api.open-meteo.com/v1/forecast?'+p);if(!res.ok)throw Error('API');const {daily:x}=await res.json(),i=x.time.indexOf(d);if(i<0)throw Error('date');const history=x.time.slice(0,i+1).map((day,j)=>({day,snow:x.snowfall_sum[j]}));return {...r,history,total:history.some(v=>v.snow==null)?null:history.reduce((a,v)=>a+v.snow,0),snow:x.snowfall_sum[i],max:x.temperature_2m_max[i],min:x.temperature_2m_min[i],wind:x.wind_speed_10m_max[i],rain:x.precipitation_probability_max[i],weather:weather(x.weather_code[i]),updated:new Date().toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'})}}
+function render(r,mode,d){const link=`<a href="${r.url}" target="_blank" rel="noopener noreferrer">公式サイト ↗</a> ・ <a href="https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lon}&travelmode=driving" target="_blank" rel="noopener">地図で経路確認 ↗</a>`;const title=`<h2>${r.name}</h2><p>${r.area} | ${r.car==null?"経路未取得":`約${Math.floor(r.car/60)}時間${r.car%60}分 / ${r.km}km`}</p>`;if(r.error)return `<article>${title}<p>気象情報を取得できませんでした。</p>${link}</article>`;const metrics=[['最高気温',fmt(r.max,'℃')],['最低気温',fmt(r.min,'℃')],['予想降雪量',fmt(r.snow,'cm')],['最大風速',fmt(r.wind,'m/s')],['最大降水確率',fmt(r.rain,'%')],['実測積雪量','未取得']];const max=Math.max(1,...r.history.map(v=>v.snow??0));return `<article>${title}<p>${d} | ${r.weather}</p><div class="metrics">${metrics.map(([k,v])=>`<div class="metric"><small>${k}</small><strong>${v}</strong></div>`).join('')}</div><div class="total">本日から予定日までの累計予想降雪量<strong>${fmt(r.total,'cm')}</strong></div><h4>日別降雪量予報（cm）</h4><div class="chart">${r.history.map(v=>`<div class="col">${fmt(v.snow,'')}<div class="track"><div class="bar" style="height:${(v.snow??0)/max*100}%"></div></div>${v.day.slice(5)}</div>`).join('')}</div><p class="note">予報値であり実際の積雪量とは異なります。取得日時：${r.updated}<br>営業状況：未取得</p>${link}</article>`}
+
+// 出発地点を座標に変換する（Open-Meteoの地名検索）
+async function locate(name) {
+    if (['北赤羽駅','北赤羽'].includes(name)) return {latitude:35.787,longitude:139.706,name:'北赤羽駅（概略）'};
+    const params = new URLSearchParams({name, count:10, language:'ja'});
+    const response = await fetch('https://geocoding-api.open-meteo.com/v1/search?' + params);
+    if (!response.ok) throw Error('地名検索に失敗');
+    const data = await response.json();
+    const matches = (data.results || []).filter(x => x.country_code === 'JP');
+    if (!matches.length) throw Error('地点が見つかりません。市区町村名を試してください。');
+    return matches[0];
+}
+
+// 道路ネットワークから全候補への所要時間・距離を一括取得
+async function routes(origin) {
+    const coords = [[origin.longitude,origin.latitude], ...resorts.map(r=>[r.lon,r.lat])];
+    const url = 'https://router.project-osrm.org/table/v1/driving/' + coords.map(c=>c.join(',')).join(';') + '?sources=0&annotations=duration,distance';
+    const response = await fetch(url);
+    if (!response.ok) throw Error('経路APIに接続できません');
+    const data = await response.json();
+    if (data.code !== 'Ok' || !data.durations || !data.distances) throw Error('経路データを取得できません');
+    return resorts.map((r,i)=>({...r,car:data.durations[0][i+1]==null?null:Math.round(data.durations[0][i+1]/60),km:data.distances[0][i+1]==null?null:Math.round(data.distances[0][i+1]/1000)}));
+}
+
+// 検索・絞り込み・気象予報取得
+async function search() {
+    const d=date.value, sort=$('sort').value, limit=Number($('limit').value)*60;
+    const name=$('origin').value.trim();
+    if (!name || !d || d<date.min || d>date.max) { $('status').textContent='出発地点と本日から15日先までの日付を指定してください'; return; }
+    $('search').disabled=true;
+    $('results').innerHTML='';
+    $('status').textContent='経路を取得中…';
+    try {
+        const origin=await locate(name);
+        localStorage.setItem('snow-origin',name);
+        const candidates=await routes(origin);
+        const selected=candidates.filter(r=>r.car==null || r.car<=limit);
+        $('status').textContent='気象情報を取得中…';
+        const list=await Promise.all(selected.map(async r=>{try{return await get(r,d)}catch{return {...r,error:true}}}));
+        list.sort((a,b)=>sort==='time'?(a.car??Infinity)-(b.car??Infinity):(b[sort]??-1)-(a[sort]??-1));
+        $('results').innerHTML=list.map(r=>render(r,'car',d)).join('');
+        $('status').textContent=`出発地点: ${origin.name} ${origin.admin1||''} / ${list.length}件（経路不明 ${list.filter(r=>r.car==null).length}件、気象取得失敗 ${list.filter(r=>r.error).length}件）`;
+    } catch(e) { $('status').textContent=e.message; }
+    finally { $('search').disabled=false; }
+}
+$('origin').value=localStorage.getItem('snow-origin')||'北赤羽駅';
+$('search').onclick=search;
+search();
