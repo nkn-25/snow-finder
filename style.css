@@ -77,3 +77,7 @@ padding:20px}
 .report { margin-top: 16px; padding: 12px; background: #eef5fa; border-radius: 10px; }
 .report summary { cursor: pointer; font-weight: bold; }
 .report form { margin-top: 12px; }
+
+.official { margin-top: 16px; padding: 14px; background: #eef5fa; border: 1px solid #c4d9eb; }
+.official h4 { margin-top: 0; }
+.official p { margin: 6px 0; font-size: 14px; overflow-wrap: anywhere; }

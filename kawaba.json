@@ -1,0 +1,11 @@
+{
+  "name": "川場スキー場",
+  "temperature": "2",
+  "wind_speed": "0",
+  "snow_quality": "人工雪",
+  "snow_depth": null,
+  "status": "営業一時休止",
+  "updated_at": "2026/12/10/10:13",
+  "fetched_at": "2026-12-10T03:44:27.798255+00:00",
+  "source": "https://www.kawaba.co.jp/gelande/"
+}

@@ -43,6 +43,7 @@ async function search() {
         const list=await Promise.all(selected.map(async r=>{try{return await get(r,d)}catch{return {...r,error:true}}}));
         list.sort((a,b)=>sort==='time'?(a.car??Infinity)-(b.car??Infinity):(b[sort]??-1)-(a[sort]??-1));
         $('results').innerHTML=list.map(r=>render(r,'car',d)).join('');
+        await showOfficial();
         $('status').textContent=`出発地点: ${origin.name} ${origin.admin1||''} / ${list.length}件（経路不明 ${list.filter(r=>r.car==null).length}件、気象取得失敗 ${list.filter(r=>r.error).length}件）`;
     } catch(e) { $('status').textContent=e.message; }
     finally { $('search').disabled=false; }
@@ -90,3 +91,39 @@ $('results').addEventListener('submit', event => {
 $('origin').value=localStorage.getItem('snow-origin')||'北赤羽駅';
 $('search').onclick=search;
 search();
+
+// 公式情報は手動記録と分離して表示する。
+async function showOfficial() {
+    const article = [...document.querySelectorAll('#results article')].find(a => a.querySelector('h2')?.textContent === '川場スキー場');
+    if (!article) return;
+    const panel = document.createElement('section');
+    panel.className = 'official';
+    article.append(panel);
+    const heading = document.createElement('h4');
+    heading.textContent = '公式ゲレンデ情報（現在・川場）';
+    panel.append(heading);
+    const add = (label, value) => {
+        const line = document.createElement('p');
+        line.textContent = label + '：' + (value ?? '未取得');
+        panel.append(line);
+    };
+    try {
+        const response = await fetch('kawaba.json', {cache: 'no-store'});
+        if (!response.ok) throw Error('JSON未取得');
+        const data = await response.json();
+        add('営業状況', data.status);
+        add('実測積雪量', data.snow_depth == null ? null : data.snow_depth + ' cm');
+        add('山の気温', data.temperature == null ? null : data.temperature + ' ℃');
+        add('雪質', data.snow_quality);
+        add('風速', data.wind_speed == null ? null : data.wind_speed + ' m/s');
+        add('公式更新日時', data.updated_at);
+        add('取得日時', data.fetched_at);
+        const link = document.createElement('a');
+        link.href = 'https://www.kawaba.co.jp/gelande/';
+        link.textContent = '公式情報を確認 ↗';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        panel.append(link);
+        add('注意', '保存済み情報です。滑走予定日の営業を保証しません。');
+    } catch { add('取得状況', '公式情報を読み込めませんでした'); }
+}
