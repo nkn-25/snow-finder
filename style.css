@@ -72,3 +72,8 @@ a{color:#176bb0}
 footer{text-align:center;
 padding:20px}
 
+
+/* 営業情報の入力欄 */
+.report { margin-top: 16px; padding: 12px; background: #eef5fa; border-radius: 10px; }
+.report summary { cursor: pointer; font-weight: bold; }
+.report form { margin-top: 12px; }
