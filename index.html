@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>SNOW FINDER</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer src="script.js"></script>
+</head>
+
+<body>
+    <header><small>VERSION 0.2</small>
+        <h1>❄ SNOW FINDER</h1>
+        <p>最高のコンディションを探そう。</p>
+    </header>
+    <main>
+        <section>
+            <h2>ゲレンデ検索</h2><label>出発地点（仮設定）<input value="北赤羽駅"></label><label>滑走予定日<input type="date" id="date"></label>
+            <div class="grid"><label>交通手段<select id="mode">
+                        <option value="car">車</option>
+                        <option value="train">電車・バス</option>
+                    </select></label><label>移動時間（仮）<select id="limit">
+                        <option>2</option>
+                        <option selected>3</option>
+                        <option>4</option>
+                        <option>5</option>
+                    </select>時間以内</label></div><label>並び替え<select id="sort">
+                    <option value="total">累計予想降雪量順</option>
+                    <option value="snow">当日の降雪量順</option>
+                    <option value="time">移動時間順</option>
+                </select></label><button id="search">スキー場を検索</button>
+        </section>
+        <p class="note">気象情報は予報値。座標・移動時間は暫定値。出発地点による経路検索、実測積雪量、営業状況は未連携。</p>
+        <p id="status" role="status"></p>
+        <div id="results"></div>
+        <footer>Weather data by <a href="https://open-meteo.com/">Open-Meteo</a></footer>
+    </main>
+</body>
+
+</html>
